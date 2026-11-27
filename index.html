@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Power BI portfolio by Charles Abidogun: three interactive reports built on public data.">
+<title>Charles Abidogun BI Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a portfolio shell (header + tab bar) around report "canvases" that mimic a Power BI report page: grey canvas, white visual tiles, slicer row on top. */
+:root{
+  --bg:#f3f4f7; --canvas:#e9ebf0; --tile:#ffffff; --fg:#1a1d24; --muted:#5d6472; --faint:#8a909c;
+  --line:#e3e5ea; --axis:#c4c8d0; --accent:#1f6fd6; --accent-ink:#ffffff; --accent-soft:#e3eefc;
+  --code-bg:#f6f7f9; --chip:#eef0f4; --warn:#a35f00; --warn-bg:#fff3dc; --good:#0b7a24; --good-bg:#e5f5e8; --bad:#b42c2d; --bad-bg:#fde8e8;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --sN:#9aa1ad;
+  --seq0:#e8f1fc; --seq1:#0f4a96;
+  --shadow:0 1px 2px rgba(20,30,50,.06),0 1px 1px rgba(20,30,50,.04);
+  --f-display:"Manrope","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101216; --canvas:#16191f; --tile:#1d2129; --fg:#eceef2; --muted:#a3a9b5; --faint:#7d8390;
+  --line:#2c313b; --axis:#454b57; --accent:#4d94ef; --accent-ink:#0b0d11; --accent-soft:#1b2a40;
+  --code-bg:#161a21; --chip:#262b35; --warn:#f0b64a; --warn-bg:#3a2c12; --good:#53c556; --good-bg:#15301a; --bad:#f07a7b; --bad-bg:#3b1a1b;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --sN:#6d7380;
+  --seq0:#1a2433; --seq1:#6aabf1;
+  --shadow:none; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#101216; --canvas:#16191f; --tile:#1d2129; --fg:#eceef2; --muted:#a3a9b5; --faint:#7d8390;
+  --line:#2c313b; --axis:#454b57; --accent:#4d94ef; --accent-ink:#0b0d11; --accent-soft:#1b2a40;
+  --code-bg:#161a21; --chip:#262b35; --warn:#f0b64a; --warn-bg:#3a2c12; --good:#53c556; --good-bg:#15301a; --bad:#f07a7b; --bad-bg:#3b1a1b;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --sN:#6d7380;
+  --seq0:#1a2433; --seq1:#6aabf1;
+  --shadow:none; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Header */
+header.top{padding-block:40px 20px}
+.who{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;justify-content:space-between}
+.who h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;line-height:1.08}
+.who p{margin:10px 0 0;max-width:62ch;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:var(--tile);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+
+/* Tabs */
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;padding:14px 14px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
+nav.tabs a:hover{color:var(--fg)}
+
+main{padding-block:28px 64px}
+section.view{display:grid;gap:24px}
+.note{font-size:13px;color:var(--muted);background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+
+/* Overview */
+.projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.pcard{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:22px;display:grid;gap:12px;align-content:start;text-decoration:none;color:inherit;box-shadow:var(--shadow);transition:border-color .15s}
+.pcard:hover{border-color:var(--accent)}
+.pcard h3{font-size:20px}
+.pcard .big{font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1}
+.pcard .big small{display:block;font-family:var(--f-body);font-size:13px;font-weight:500;color:var(--muted);margin-top:6px}
+.pcard p{margin:0;color:var(--muted);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;background:var(--chip);border-radius:4px;padding:3px 8px;color:var(--fg)}
+.pcard .go{font-weight:600;color:var(--accent);font-size:14px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.skill{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:18px}
+.skill h3{font-size:15px;margin-bottom:6px}
+.skill p{margin:0;font-size:14px;color:var(--muted)}
+
+/* Report canvas */
+.report{background:var(--canvas);border-radius:12px;padding:14px;display:grid;gap:12px}
+.rhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:4px 4px 0}
+.rhead h2{font-size:22px}
+.rhead .src{font-size:12.5px;color:var(--muted)}
+.slicers{display:flex;flex-wrap:wrap;gap:10px 18px;background:var(--tile);border-radius:8px;padding:10px 14px;box-shadow:var(--shadow)}
+.slicer{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.slicer>span{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--tile);color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.slicer select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--tile);color:var(--fg);border-radius:6px;padding:4px 8px}
+.reset{margin-left:auto;font:inherit;font-size:13px;background:none;border:none;color:var(--accent);cursor:pointer;padding:4px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--tile);border-radius:8px;padding:12px 14px;box-shadow:var(--shadow);min-width:0}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-family:var(--f-display);font-size:26px;font-weight:800;line-height:1.2;margin-top:2px}
+.kpi .d{font-size:12.5px;margin-top:2px;color:var(--muted)}
+.d .up{color:var(--good)} .d .down{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.vis{background:var(--tile);border-radius:8px;padding:12px 14px 8px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}
+.vis h3{font-family:var(--f-body);font-size:14px;font-weight:600}
+.vis .sub{font-size:12px;color:var(--muted)}
+.chart{width:100%;height:280px;flex:1}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}.c7{grid-column:span 7}.c5{grid-column:span 5}
+@media (max-width:900px){.c8,.c4,.c6,.c7,.c5{grid-column:span 12}}
+.tbl{overflow:auto;max-height:340px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--tile);text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--axis);padding:6px 8px;cursor:pointer;white-space:nowrap;user-select:none}
+th.num,td.num{text-align:right}
+td{border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap}
+td.bar{position:relative}
+td.bar span{position:absolute;left:0;top:4px;bottom:4px;background:var(--accent-soft);border-radius:2px;z-index:0}
+td.bar b{position:relative;font-weight:500;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px}
+.pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.ok{background:var(--good-bg);color:var(--good)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* Behind the build */
+.build{display:grid;gap:16px}
+.build>h2{font-size:24px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.panel{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.panel h3{font-size:17px;margin-bottom:10px}
+.panel ol,.panel ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.panel p{margin:0 0 10px}
+.insights{counter-reset:i;list-style:none;padding:0!important}
+.insights li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.insights li::before{counter-increment:i;content:counter(i);font-family:var(--f-display);font-weight:800;font-size:13px;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.insights b{font-weight:600}
+details{border-top:1px solid var(--line)}
+details:first-of-type{border-top:none}
+summary{cursor:pointer;padding:10px 0;font-weight:600;font-family:var(--f-mono);font-size:13.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-family:var(--f-body)}
+details[open] summary::after{content:"\2212"}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;font-family:var(--f-mono);font-size:12.5px;line-height:1.55;margin:0 0 8px;white-space:pre}
+.why{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+.model svg{width:100%;height:auto;max-width:640px;display:block;margin:0 auto}
+.model text{font-family:var(--f-body);fill:var(--fg)}
+.model .m{fill:var(--muted);font-size:11px}
+.model rect.fact{fill:var(--accent-soft);stroke:var(--accent)}
+.model rect.dim{fill:var(--tile);stroke:var(--axis)}
+.model line{stroke:var(--axis);stroke-width:1.5}
+.copy{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--tile);color:var(--muted);border-radius:5px;padding:2px 8px;cursor:pointer;float:right;margin-top:-4px}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-block:24px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="wrap who">
+    <div>
+      <div class="eyebrow">Power BI portfolio</div>
+      <h1>Charles Abidogun</h1>
+      <p>Business intelligence analyst and software support engineer in waste and recycling software. These three projects take real public data from raw file to star-schema model, DAX measures and an interactive report.</p>
+    </div>
+    <div class="badges">
+      <span class="badge"><i></i>Microsoft Certified: Power BI Data Analyst (PL-300)</span>
+      <span class="badge"><i></i>CBAP</span>
+      <span class="badge"><i></i>B.S. Finance and B.S. Computer Science</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Projects">
+  <div class="wrap">
+    <a href="#overview" data-v="overview">Overview</a>
+    <a href="#waste" data-v="waste">Waste and recycling</a>
+    <a href="#logistics" data-v="logistics">Shipment logistics</a>
+    <a href="#sales" data-v="sales">Retail sales</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ OVERVIEW ============ -->
+<section class="view" id="v-overview">
+  <div class="projects">
+    <a class="pcard" href="#waste">
+      <div class="eyebrow">Project 1 · Operations</div>
+      <h3>NYC waste and recycling operations</h3>
+      <div class="big">19.2%<small>citywide diversion rate in 2023, from 3.09M tons collected</small></div>
+      <p>59 months of NYC Sanitation collection tonnage across 59 community districts. Tracks diversion rate, recycling and organics growth, and the gap between districts.</p>
+      <div class="tags"><span class="tag">Time intelligence</span><span class="tag">Cross-filtering</span><span class="tag">RANKX</span><span class="tag">Power Query</span></div>
+      <span class="go">Open the report →</span>
+    </a>
+    <a class="pcard" href="#logistics">
+      <div class="eyebrow">Project 2 · Supply chain</div>
+      <h3>Global health shipment logistics</h3>
+      <div class="big">88.5%<small>of 10,324 shipments delivered on or before the scheduled date</small></div>
+      <p>USAID supply chain shipments, 2006 to 2015, worth $1.63B. Compares on-time delivery and freight cost by shipment mode, country and fulfillment route.</p>
+      <div class="tags"><span class="tag">Data cleaning</span><span class="tag">SLA metrics</span><span class="tag">Cost per kg</span><span class="tag">Calculated columns</span></div>
+      <span class="go">Open the report →</span>
+    </a>
+    <a class="pcard" href="#sales">
+      <div class="eyebrow">Project 3 · Finance and sales</div>
+      <h3>Retail store sales performance</h3>
+      <div class="big">$6.74B<small>in weekly sales across 45 Walmart stores, Feb 2010 to Oct 2012</small></div>
+      <p>Store ranking, like-for-like growth, holiday-week lift and seasonality, plus a check on whether unemployment or fuel prices move sales.</p>
+      <div class="tags"><span class="tag">Like-for-like growth</span><span class="tag">ISO week calendar</span><span class="tag">Share of total</span><span class="tag">Heatmap</span></div>
+      <span class="go">Open the report →</span>
+    </a>
+  </div>
+
+  <div class="skills">
+    <div class="skill"><h3>Data preparation</h3><p>Power Query steps that parse dates, handle text in number columns, replace nulls and build keys, each one listed in the project.</p></div>
+    <div class="skill"><h3>Data modeling</h3><p>Star schemas with one fact table, conformed dimensions and a marked date table, using one-to-many single-direction relationships.</p></div>
+    <div class="skill"><h3>DAX</h3><p>Measures for ratios, prior-year and like-for-like comparisons, ranking and share of total, with notes on why each is written the way it is.</p></div>
+    <div class="skill"><h3>Report design</h3><p>KPI cards, slicers and cross-filtering visuals that answer stated business questions, ending in a short list of findings.</p></div>
+  </div>
+
+  <p class="note">How these are built: each project was designed as a Power BI report (data model, Power Query and DAX shown under the report). The interactive reports on this page are web versions of those builds, so anyone can open them without a Power BI license. Every figure is calculated live in your browser from the cleaned public data, with the same logic as the DAX measures listed.</p>
+</section>
+
+<!-- ============ WASTE ============ -->
+<section class="view" id="v-waste" hidden>
+  <div class="report">
+    <div class="rhead">
+      <h2>NYC Waste and Recycling Operations</h2>
+      <span class="src">Source: NYC Department of Sanitation, DSNY Monthly Tonnage (NYC Open Data). Nov 2019 to Sep 2024.</span>
+    </div>
+    <div class="slicers">
+      <div class="slicer"><span>Borough</span><div class="seg" id="w-boro"></div></div>
+      <div class="slicer"><span>Year</span><div class="seg" id="w-year"></div></div>
+      <button class="reset" id="w-reset" type="button">Reset filters</button>
+    </div>
+    <div class="kpis" id="w-kpis"></div>
+    <div class="grid">
+      <div class="vis c8"><h3>Monthly tons collected by stream</h3><div class="sub">Refuse is trash sent to landfill or waste-to-energy. Paper, metal/glass/plastic (MGP) and organics are diverted.</div><div class="chart" id="w-c1"></div></div>
+      <div class="vis c4"><h3>Diversion rate by borough</h3><div class="sub">Click a bar to filter the page</div><div class="chart" id="w-c3"></div></div>
+      <div class="vis c6"><h3>Diversion rate by month</h3><div class="sub">Diverted tons ÷ total tons</div><div class="chart" id="w-c2"></div></div>
+      <div class="vis c6"><h3>Organics tons by year</h3><div class="sub">Residential, school, leaf and Christmas tree collection</div><div class="chart" id="w-c4"></div></div>
+      <div class="vis c12"><h3>Community districts</h3><div class="sub">Sorted by diversion rate. Click a column header to sort. Area names are Census PUMA names, so two districts can share one.</div><div class="tbl" id="w-tbl"></div></div>
+    </div>
+  </div>
+
+  <div class="build">
+    <h2>Behind the build</h2>
+    <div class="cols">
+      <div class="panel"><h3>Business questions</h3><ol>
+        <li>How many tons does the city collect each month, and what share is diverted from landfill?</li>
+        <li>Is the diversion rate improving year over year?</li>
+        <li>Which boroughs and community districts lead or lag on recycling?</li>
+        <li>How fast is organics (compost) collection growing?</li>
+      </ol></div>
+      <div class="panel"><h3>Key insights</h3><ol class="insights">
+        <li><span><b>Collection fell 7.4% from 2020 to 2023</b>, from 3.34M to 3.09M tons. Recycling (paper and MGP) fell faster, down 16% from 660.5K to 552.9K tons.</span></li>
+        <li><span><b>The diversion rate has stalled near 19%.</b> It was 20.2% in 2020 and 19.2% in 2023, and Jan to Sep 2024 sits at 19.0%.</span></li>
+        <li><span><b>Organics is the one growing stream.</b> It tripled from 13.1K tons in 2020 to 40.1K in 2023, and Jan to Sep 2024 is up 67% on the same months of 2023.</span></li>
+        <li><span><b>Borough gap of almost 7 points:</b> Manhattan diverted 23.0% in 2023 and the Bronx 16.3%.</span></li>
+        <li><span><b>District gap of 3 to 1:</b> Brooklyn district 6 (Park Slope, Carroll Gardens and Red Hook) diverted 32.8% in 2023, while Brooklyn district 16 (Brownsville and Ocean Hill) diverted 10.7%. That points outreach at specific districts, not whole boroughs.</span></li>
+      </ol></div>
+    </div>
+    <div class="cols">
+      <div class="panel model"><h3>Data model</h3>
+        <p class="why">Star schema. One row per district per month in the fact table. DimDate is a daily calendar marked as the date table, joined to MonthStart.</p>
+        <svg viewBox="0 0 560 260" role="img" aria-label="Star schema: FactTonnage joined to DimDate and DimDistrict">
+          <line x1="150" y1="130" x2="210" y2="130"/><line x1="350" y1="130" x2="410" y2="130"/>
+          <rect class="dim" x="10" y="70" width="140" height="120" rx="6"/><text x="22" y="94" font-weight="700" font-size="14">DimDate</text>
+          <text class="m" x="22" y="116">Date (key)</text><text class="m" x="22" y="134">Year</text><text class="m" x="22" y="152">MonthNum, Month</text><text class="m" x="22" y="170">YearMonth</text>
+          <rect class="fact" x="210" y="50" width="140" height="160" rx="6"/><text x="222" y="74" font-weight="700" font-size="14">FactTonnage</text>
+          <text class="m" x="222" y="96">MonthStart</text><text class="m" x="222" y="114">DistrictKey</text><text class="m" x="222" y="132">RefuseTons</text><text class="m" x="222" y="150">PaperTons</text><text class="m" x="222" y="168">MGPTons</text><text class="m" x="222" y="186">OrganicsTons</text>
+          <rect class="dim" x="410" y="70" width="140" height="120" rx="6"/><text x="422" y="94" font-weight="700" font-size="14">DimDistrict</text>
+          <text class="m" x="422" y="116">DistrictKey (key)</text><text class="m" x="422" y="134">Borough</text><text class="m" x="422" y="152">CommunityDistrict</text><text class="m" x="422" y="170">Neighborhood</text>
+          <text class="m" x="160" y="122">1</text><text class="m" x="196" y="122">*</text><text class="m" x="398" y="122">1</text><text class="m" x="358" y="122">*</text>
+          <text class="m" x="210" y="240">3,487 fact rows · 60 districts · 59 months</text>
+        </svg>
+      </div>
+      <div class="panel"><h3>Power Query steps</h3>
+        <ol>
+          <li>Load the DSNY CSV and promote headers.</li>
+          <li>Set the seven tonnage columns to Decimal Number and replace nulls with 0.</li>
+          <li>Turn the text month "2023 / 10" into a real date (first of the month).</li>
+          <li>Add OrganicsTons as the sum of the four organics columns.</li>
+          <li>Build DistrictKey from a borough code and the district number, for example BK-6.</li>
+          <li>Keep Nov 2019 to Sep 2024. October 2024 was dropped because the source extract only had part of that month.</li>
+        </ol>
+        <details><summary>View the M code</summary><button class="copy" type="button">Copy</button><pre>let
+    Source = Csv.Document(File.Contents("C:\PowerBI\DSNY_Monthly_Tonnage_Data.csv"),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+    TonCols = {"REFUSETONSCOLLECTED", "PAPERTONSCOLLECTED", "MGPTONSCOLLECTED",
+        "RESORGANICSTONS", "SCHOOLORGANICTONS", "LEAVESORGANICTONS", "XMASTREETONS"},
+    Typed = Table.TransformColumnTypes(Headers,
+        List.Transform(TonCols, each {_, type number}), "en-US"),
+    NoNulls = Table.ReplaceValue(Typed, null, 0, Replacer.ReplaceValue, TonCols),
+    MonthStart = Table.AddColumn(NoNulls, "MonthStart", each
+        #date(Number.From(Text.BeforeDelimiter([MONTH], " / ")),
+              Number.From(Text.AfterDelimiter([MONTH], " / ")), 1), type date),
+    Organics = Table.AddColumn(MonthStart, "OrganicsTons", each
+        [RESORGANICSTONS] + [SCHOOLORGANICTONS] + [LEAVESORGANICTONS] + [XMASTREETONS], type number),
+    BoroCodes = [Manhattan = "MN", Bronx = "BX", Brooklyn = "BK", Queens = "QN", #"Staten Island" = "SI"],
+    Key = Table.AddColumn(Organics, "DistrictKey", each
+        Record.Field(BoroCodes, [BOROUGH]) & "-" & Text.TrimStart([COMMUNITYDISTRICT], "0"), type text),
+    Period = Table.SelectRows(Key, each
+        [MonthStart] &gt;= #date(2019, 11, 1) and [MonthStart] &lt;= #date(2024, 9, 1)),
+    Renamed = Table.RenameColumns(Period, {{"REFUSETONSCOLLECTED", "RefuseTons"},
+        {"PAPERTONSCOLLECTED", "PaperTons"}, {"MGPTONSCOLLECTED", "MGPTons"}}),
+    Result = Table.SelectColumns(Renamed,
+        {"MonthStart", "DistrictKey", "RefuseTons", "PaperTons", "MGPTons", "OrganicsTons"})
+in
+    Result</pre></details>
+      </div>
+    </div>
+    <div class="panel"><h3>DAX measures</h3>
+      <details open><summary>Total Tons and Diversion Rate</summary><button class="copy" type="button">Copy</button><pre>Total Tons =
+SUMX ( FactTonnage,
+    FactTonnage[RefuseTons] + FactTonnage[PaperTons]
+        + FactTonnage[MGPTons] + FactTonnage[OrganicsTons] )
+
+Recycling Tons = SUM ( FactTonnage[PaperTons] ) + SUM ( FactTonnage[MGPTons] )
+Organics Tons  = SUM ( FactTonnage[OrganicsTons] )
+Diverted Tons  = [Recycling Tons] + [Organics Tons]
+
+Diversion Rate = DIVIDE ( [Diverted Tons], [Total Tons] )</pre><p class="why">The rate is a ratio of sums, not an average of monthly rates, so a big district counts more than a small one. DIVIDE returns blank instead of an error when a filter leaves no tons.</p></details>
+      <details><summary>Year-over-year comparison</summary><button class="copy" type="button">Copy</button><pre>Total Tons PY = CALCULATE ( [Total Tons], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+Total Tons YoY % = DIVIDE ( [Total Tons] - [Total Tons PY], [Total Tons PY] )
+
+Diversion Rate PY = CALCULATE ( [Diversion Rate], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+Diversion Change (pts) = [Diversion Rate] - [Diversion Rate PY]</pre><p class="why">SAMEPERIODLASTYEAR compares the same months only, so 2024 (Jan to Sep) is compared with Jan to Sep 2023, not all of 2023. That needs the marked date table.</p></details>
+      <details><summary>District ranking</summary><button class="copy" type="button">Copy</button><pre>District Diversion Rank =
+RANKX ( ALLSELECTED ( DimDistrict[DistrictKey] ), [Diversion Rate], , DESC, DENSE )</pre><p class="why">ALLSELECTED keeps the slicers, so picking Brooklyn ranks districts within Brooklyn.</p></details>
+      <details><summary>Date table</summary><button class="copy" type="button">Copy</button><pre>DimDate =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2019, 11, 1 ), DATE ( 2024, 9, 30 ) ),
+    "Year", YEAR ( [Date] ),
+    "MonthNum", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "YearMonth", FORMAT ( [Date], "YYYY-MM" )
+)</pre></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LOGISTICS ============ -->
+<section class="view" id="v-logistics" hidden>
+  <div class="report">
+    <div class="rhead">
+      <h2>Global Health Shipment Logistics</h2>
+      <span class="src">Source: USAID Supply Chain Management System, Supply Chain Shipment Pricing Data (public). 10,324 shipments, 2006 to 2015.</span>
+    </div>
+    <div class="slicers">
+      <div class="slicer"><span>Shipment mode</span><div class="seg" id="l-mode"></div></div>
+      <div class="slicer"><span>Product group</span><select id="l-pg" aria-label="Product group"></select></div>
+      <div class="slicer"><span>Scheduled year</span><select id="l-year" aria-label="Scheduled year"></select></div>
+      <button class="reset" id="l-reset" type="button">Reset filters</button>
+    </div>
+    <div class="kpis" id="l-kpis"></div>
+    <div class="grid">
+      <div class="vis c7"><h3 id="l-c1t">Shipments by year and mode</h3><div class="legend" id="l-leg"></div><div class="chart" id="l-c1"></div></div>
+      <div class="vis c5"><h3 id="l-c2t">On-time delivery rate</h3><div class="sub">Delivered on or before the scheduled date</div><div class="chart" id="l-c2"></div></div>
+      <div class="vis c6"><h3>Freight cost per kg by mode</h3><div class="sub">Shipments with a recorded freight cost and weight. Click a bar to filter.</div><div class="chart" id="l-c3"></div></div>
+      <div class="vis c6"><h3>Delivery timing</h3><div class="sub">Days between scheduled and actual delivery</div><div class="chart" id="l-c4"></div></div>
+      <div class="vis c12"><h3>Destination countries</h3><div class="sub">Sorted by shipments. Flag shows on-time rate below the 85% target used in this report.</div><div class="tbl" id="l-tbl"></div></div>
+    </div>
+  </div>
+
+  <div class="build">
+    <h2>Behind the build</h2>
+    <div class="cols">
+      <div class="panel"><h3>Business questions</h3><ol>
+        <li>What share of shipments arrive on time, and how late are the late ones?</li>
+        <li>How much does each shipment mode cost per kilogram and as a share of goods value?</li>
+        <li>Which destination countries have the worst delivery performance?</li>
+        <li>Does shipping direct from the vendor beat shipping from a regional distribution center?</li>
+      </ol></div>
+      <div class="panel"><h3>Key insights</h3><ol class="insights">
+        <li><span><b>88.5% of shipments arrived on or before schedule.</b> The late 11.5% averaged 21.4 days late.</span></li>
+        <li><span><b>Air costs 3.3 times truck per kg</b> ($5.26 vs $1.59) and freight is 8.5% of goods value by air vs 3.2% by truck. Air was used for 59% of shipments.</span></li>
+        <li><span><b>Cheaper modes ran later:</b> truck was on time 83.9% of the time and ocean 82.5%, against 90.4% for air.</span></li>
+        <li><span><b>Direct-from-vendor shipments beat distribution centers on timing:</b> 94.7% on time vs 82.8% from regional distribution centers.</span></li>
+        <li><span><b>2011 was the worst year</b> at 76.5% on time, down from 96% to 99% in 2007 to 2009. Congo (DRC) was the weakest country with 100+ shipments: 75.1% on time and 65.6 days late on average when late.</span></li>
+      </ol></div>
+    </div>
+    <div class="cols">
+      <div class="panel model"><h3>Data model</h3>
+        <p class="why">Star schema at shipment grain. Freight cost and weight stay blank when the source says the cost was recorded elsewhere, so cost measures only use priced shipments.</p>
+        <svg viewBox="0 0 560 300" role="img" aria-label="Star schema: FactShipments joined to DimDate, DimCountry and DimShipmentMode">
+          <line x1="150" y1="95" x2="210" y2="120"/><line x1="150" y1="225" x2="210" y2="190"/><line x1="350" y1="150" x2="410" y2="150"/>
+          <rect class="dim" x="10" y="40" width="140" height="100" rx="6"/><text x="22" y="64" font-weight="700" font-size="14">DimDate</text>
+          <text class="m" x="22" y="86">Date (key)</text><text class="m" x="22" y="104">Year, Quarter</text><text class="m" x="22" y="122">Month</text>
+          <rect class="dim" x="10" y="185" width="140" height="80" rx="6"/><text x="22" y="209" font-weight="700" font-size="14">DimCountry</text>
+          <text class="m" x="22" y="231">Country (key)</text><text class="m" x="22" y="249">43 countries</text>
+          <rect class="fact" x="210" y="20" width="140" height="260" rx="6"/><text x="222" y="44" font-weight="700" font-size="14">FactShipments</text>
+          <text class="m" x="222" y="66">ShipmentID</text><text class="m" x="222" y="84">ScheduledDeliveryDate</text><text class="m" x="222" y="102">DeliveredDate</text><text class="m" x="222" y="120">DaysLate</text><text class="m" x="222" y="138">Country</text><text class="m" x="222" y="156">ShipmentMode</text><text class="m" x="222" y="174">FulfillVia, ProductGroup</text><text class="m" x="222" y="192">LineItemValueUSD</text><text class="m" x="222" y="210">FreightCostUSD</text><text class="m" x="222" y="228">FreightCostStatus</text><text class="m" x="222" y="246">WeightKg</text><text class="m" x="222" y="264">Delivery Timing (col)</text>
+          <rect class="dim" x="410" y="105" width="140" height="90" rx="6"/><text x="422" y="129" font-weight="700" font-size="14">DimShipmentMode</text>
+          <text class="m" x="422" y="151">ShipmentMode (key)</text><text class="m" x="422" y="169">Air, Truck, Ocean…</text>
+        </svg>
+      </div>
+      <div class="panel"><h3>Power Query steps</h3>
+        <ol>
+          <li>Parse the three date columns ("2-Jun-06") with the en-US locale.</li>
+          <li>Add DaysLate as delivered date minus scheduled date.</li>
+          <li>Freight Cost and Weight mix numbers with notes like "Freight Included in Commodity Cost" or "See ASN-93". Convert with try … otherwise null and keep the note as FreightCostStatus.</li>
+          <li>Relabel blank shipment modes as "Not recorded" so they stay visible.</li>
+          <li>Keep only the columns the report needs.</li>
+        </ol>
+        <details><summary>View the M code</summary><button class="copy" type="button">Copy</button><pre>let
+    Source = Csv.Document(File.Contents("C:\PowerBI\SCMS_Delivery_History_Dataset.csv"),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+    Dates = Table.TransformColumnTypes(Headers, {
+        {"Scheduled Delivery Date", type date}, {"Delivered to Client Date", type date}}, "en-US"),
+    DaysLate = Table.AddColumn(Dates, "DaysLate", each
+        Duration.Days([Delivered to Client Date] - [Scheduled Delivery Date]), Int64.Type),
+    Freight = Table.AddColumn(DaysLate, "FreightCostUSD", each
+        try Number.From([#"Freight Cost (USD)"], "en-US") otherwise null, type number),
+    FreightStatus = Table.AddColumn(Freight, "FreightCostStatus", each
+        if [FreightCostUSD] &lt;&gt; null then "Numeric"
+        else if Text.Contains([#"Freight Cost (USD)"], "Included") then "Included in commodity cost"
+        else if Text.Contains([#"Freight Cost (USD)"], "Invoiced") then "Invoiced separately"
+        else "Recorded on another shipment", type text),
+    Weight = Table.AddColumn(FreightStatus, "WeightKg", each
+        try Number.From([#"Weight (Kilograms)"], "en-US") otherwise null, type number),
+    Mode = Table.ReplaceValue(Weight, "N/A", "Not recorded", Replacer.ReplaceValue, {"Shipment Mode"}),
+    Result = Table.SelectColumns(Mode, {"ID", "Country", "Shipment Mode", "Fulfill Via",
+        "Vendor INCO Term", "Product Group", "Scheduled Delivery Date", "Delivered to Client Date",
+        "DaysLate", "Line Item Value", "FreightCostUSD", "FreightCostStatus", "WeightKg"})
+in
+    Result</pre></details>
+      </div>
+    </div>
+    <div class="panel"><h3>DAX measures</h3>
+      <details open><summary>On-time delivery</summary><button class="copy" type="button">Copy</button><pre>Shipments = COUNTROWS ( FactShipments )
+
+On-Time Shipments = CALCULATE ( [Shipments], FactShipments[DaysLate] &lt;= 0 )
+On-Time % = DIVIDE ( [On-Time Shipments], [Shipments] )
+
+Avg Days Late (Late Only) =
+CALCULATE ( AVERAGE ( FactShipments[DaysLate] ), FactShipments[DaysLate] &gt; 0 )</pre><p class="why">Averaging only late shipments shows how bad a miss is. Averaging every shipment would hide misses behind the early arrivals.</p></details>
+      <details><summary>Freight cost</summary><button class="copy" type="button">Copy</button><pre>Shipment Value = SUM ( FactShipments[LineItemValueUSD] )
+
+Freight % of Value =
+VAR Priced = FILTER ( FactShipments,
+    NOT ISBLANK ( FactShipments[FreightCostUSD] ) &amp;&amp; FactShipments[LineItemValueUSD] &gt; 0 )
+RETURN DIVIDE ( SUMX ( Priced, FactShipments[FreightCostUSD] ),
+                SUMX ( Priced, FactShipments[LineItemValueUSD] ) )
+
+Freight per Kg =
+VAR Priced = FILTER ( FactShipments,
+    NOT ISBLANK ( FactShipments[FreightCostUSD] ) &amp;&amp; FactShipments[WeightKg] &gt; 0 )
+RETURN DIVIDE ( SUMX ( Priced, FactShipments[FreightCostUSD] ),
+                SUMX ( Priced, FactShipments[WeightKg] ) )</pre><p class="why">40% of shipments carry a note instead of a freight cost. Both measures use the same set of priced shipments on the top and bottom of the ratio, so unpriced shipments don't drag the rate down.</p></details>
+      <details><summary>Delivery timing bucket (calculated column)</summary><button class="copy" type="button">Copy</button><pre>Delivery Timing =
+SWITCH ( TRUE (),
+    FactShipments[DaysLate] &lt; -7, "Early 8+ days",
+    FactShipments[DaysLate] &lt; 0,  "Early 1-7 days",
+    FactShipments[DaysLate] = 0,  "On schedule",
+    FactShipments[DaysLate] &lt;= 7, "Late 1-7 days",
+    FactShipments[DaysLate] &lt;= 30, "Late 8-30 days",
+    FactShipments[DaysLate] &lt;= 90, "Late 31-90 days",
+    "Late 90+ days" )</pre><p class="why">A column, not a measure, because it is used on a chart axis. Sort it by a matching order column so the buckets run early to late.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SALES ============ -->
+<section class="view" id="v-sales" hidden>
+  <div class="report">
+    <div class="rhead">
+      <h2>Retail Store Sales Performance</h2>
+      <span class="src">Source: public Walmart weekly store sales dataset (45 anonymized stores, from Walmart's Kaggle store sales forecasting data). Feb 2010 to Oct 2012.</span>
+    </div>
+    <div class="slicers">
+      <div class="slicer"><span>Year</span><div class="seg" id="s-year"></div></div>
+      <div class="slicer"><span>Week type</span><div class="seg" id="s-hol"></div></div>
+      <div class="slicer"><span>Store</span><select id="s-store" aria-label="Store"></select></div>
+      <button class="reset" id="s-reset" type="button">Reset filters</button>
+    </div>
+    <div class="kpis" id="s-kpis"></div>
+    <div class="grid">
+      <div class="vis c8"><h3>Weekly sales</h3><div class="legend"><span><i style="background:var(--s1)"></i>Weekly sales</span><span><i style="background:var(--s2);border-radius:50%"></i>Holiday week (as flagged in the data)</span></div><div class="chart" id="s-c1"></div></div>
+      <div class="vis c4"><h3>Top 10 stores by sales</h3><div class="sub">Click a bar to filter the page</div><div class="chart" id="s-c2"></div></div>
+      <div class="vis c6"><h3>Sales by month and year</h3><div class="sub">Darker is higher. Blank cells are outside the data range.</div><div class="chart" id="s-c3"></div></div>
+      <div class="vis c6"><h3>Store sales vs local unemployment</h3><div class="sub">Each dot is a store: average weekly sales and average unemployment rate</div><div class="chart" id="s-c4"></div></div>
+      <div class="vis c12"><h3>Store table</h3><div class="sub">Like-for-like growth compares the same weeks in both years. Click a header to sort.</div><div class="tbl" id="s-tbl"></div></div>
+    </div>
+  </div>
+
+  <div class="build">
+    <h2>Behind the build</h2>
+    <div class="cols">
+      <div class="panel"><h3>Business questions</h3><ol>
+        <li>Are sales growing once you compare the same weeks year over year?</li>
+        <li>How much do holiday weeks lift sales, and which weeks really peak?</li>
+        <li>How concentrated are sales in the top stores, and which stores are shrinking?</li>
+        <li>Do outside factors like unemployment or fuel prices explain store sales?</li>
+      </ol></div>
+      <div class="panel"><h3>Key insights</h3><ol class="insights">
+        <li><span><b>Growth is slow.</b> On a like-for-like basis 2011 was flat against 2010 (−0.2%) and 2012 was up 2.6% on the same weeks of 2011.</span></li>
+        <li><span><b>The real peak is the week before Christmas, which the holiday flag misses.</b> The week ending Dec 24, 2010 sold $80.9M, 75% above the median week of $46.2M. The flagged Christmas week (ending Dec 31) is lower. Flagged holiday weeks average 7.8% above other weeks.</span></li>
+        <li><span><b>Sales are concentrated:</b> the top 5 stores bring in 21.5% of sales and the top 10 bring in 39.1%. Store 20 sold 8.1 times as much as Store 33.</span></li>
+        <li><span><b>Store growth splits widely:</b> from −20.6% (Store 35) to +11.5% (Store 38) in 2011 vs 2010. 25 of 45 stores grew.</span></li>
+        <li><span><b>Outside factors barely matter here:</b> weekly sales have almost no correlation with unemployment (r = −0.11), fuel price (0.01) or temperature (−0.06). Store-level drivers matter more.</span></li>
+      </ol></div>
+    </div>
+    <div class="cols">
+      <div class="panel model"><h3>Data model</h3>
+        <p class="why">Star schema at store-week grain. DimDate carries ISO year and ISO week so like-for-like growth lines up the same weeks in each year.</p>
+        <svg viewBox="0 0 560 260" role="img" aria-label="Star schema: FactWeeklySales joined to DimDate and DimStore">
+          <line x1="150" y1="130" x2="210" y2="130"/><line x1="350" y1="130" x2="410" y2="130"/>
+          <rect class="dim" x="10" y="60" width="140" height="140" rx="6"/><text x="22" y="84" font-weight="700" font-size="14">DimDate</text>
+          <text class="m" x="22" y="106">Date (key)</text><text class="m" x="22" y="124">Year, Month</text><text class="m" x="22" y="142">ISOYear</text><text class="m" x="22" y="160">ISOWeek</text><text class="m" x="22" y="178">MonthNum</text>
+          <rect class="fact" x="210" y="40" width="140" height="180" rx="6"/><text x="222" y="64" font-weight="700" font-size="14">FactWeeklySales</text>
+          <text class="m" x="222" y="86">WeekEnding</text><text class="m" x="222" y="104">StoreID</text><text class="m" x="222" y="122">WeeklySales</text><text class="m" x="222" y="140">HolidayWeek</text><text class="m" x="222" y="158">TemperatureF</text><text class="m" x="222" y="176">FuelPrice, CPI</text><text class="m" x="222" y="194">UnemploymentRate</text>
+          <rect class="dim" x="410" y="90" width="140" height="80" rx="6"/><text x="422" y="114" font-weight="700" font-size="14">DimStore</text>
+          <text class="m" x="422" y="136">StoreID (key)</text><text class="m" x="422" y="154">StoreName</text>
+          <text class="m" x="210" y="248">6,435 fact rows · 45 stores · 143 weeks</text>
+        </svg>
+      </div>
+      <div class="panel"><h3>Power Query steps</h3>
+        <ol>
+          <li>Load the CSV, set Date to date and the measure columns to numbers.</li>
+          <li>Rename columns to business names (WeekEnding, WeeklySales, HolidayWeek).</li>
+          <li>Build DimStore from the distinct store IDs.</li>
+          <li>Build DimDate in DAX with ISO year and week columns.</li>
+        </ol>
+        <details><summary>View the M code</summary><button class="copy" type="button">Copy</button><pre>let
+    Source = Csv.Document(File.Contents("C:\PowerBI\walmart_weekly_sales.csv"),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"Store", Int64.Type}, {"Date", type date},
+        {"Weekly_Sales", type number}, {"Holiday_Flag", Int64.Type}, {"Temperature", type number},
+        {"Fuel_Price", type number}, {"CPI", type number}, {"Unemployment", type number}}, "en-US"),
+    Renamed = Table.RenameColumns(Typed, {{"Store", "StoreID"}, {"Date", "WeekEnding"},
+        {"Weekly_Sales", "WeeklySales"}, {"Holiday_Flag", "HolidayWeek"},
+        {"Temperature", "TemperatureF"}, {"Fuel_Price", "FuelPrice"}, {"Unemployment", "UnemploymentRate"}})
+in
+    Renamed
+
+// DimStore (new blank query)
+let
+    Stores = Table.Distinct(Table.SelectColumns(FactWeeklySales, {"StoreID"})),
+    Named = Table.AddColumn(Stores, "StoreName", each "Store " &amp; Text.From([StoreID]), type text)
+in
+    Named</pre></details>
+      </div>
+    </div>
+    <div class="panel"><h3>DAX measures</h3>
+      <details open><summary>Sales, share and rank</summary><button class="copy" type="button">Copy</button><pre>Total Sales = SUM ( FactWeeklySales[WeeklySales] )
+
+Avg Weekly Sales per Store = DIVIDE ( [Total Sales], COUNTROWS ( FactWeeklySales ) )
+
+Store Share % = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALL ( DimStore ) ) )
+
+Store Rank = RANKX ( ALL ( DimStore ), [Total Sales], , DESC, DENSE )</pre><p class="why">The fact table has one row per store per week, so counting rows gives store-weeks and the average needs no extra table.</p></details>
+      <details><summary>Like-for-like growth (same ISO weeks)</summary><button class="copy" type="button">Copy</button><pre>LFL Growth % =
+VAR CurYear = MAX ( DimDate[ISOYear] )
+VAR WeeksCY = CALCULATETABLE ( VALUES ( DimDate[ISOWeek] ), FactWeeklySales )
+VAR WeeksPY = CALCULATETABLE ( VALUES ( DimDate[ISOWeek] ),
+    REMOVEFILTERS ( DimDate ), DimDate[ISOYear] = CurYear - 1, FactWeeklySales )
+VAR Weeks = INTERSECT ( WeeksCY, WeeksPY )
+VAR CY = CALCULATE ( [Total Sales], REMOVEFILTERS ( DimDate ),
+    DimDate[ISOYear] = CurYear, TREATAS ( Weeks, DimDate[ISOWeek] ) )
+VAR PY = CALCULATE ( [Total Sales], REMOVEFILTERS ( DimDate ),
+    DimDate[ISOYear] = CurYear - 1, TREATAS ( Weeks, DimDate[ISOWeek] ) )
+RETURN DIVIDE ( CY - PY, PY )</pre><p class="why">The data starts in February 2010 and stops in October 2012, so comparing calendar years would compare different numbers of weeks. Matching ISO weeks compares only weeks that exist in both years.</p></details>
+      <details><summary>Holiday-week lift</summary><button class="copy" type="button">Copy</button><pre>Holiday Week Lift % =
+VAR Hol = CALCULATE ( AVERAGE ( FactWeeklySales[WeeklySales] ), FactWeeklySales[HolidayWeek] = 1 )
+VAR Reg = CALCULATE ( AVERAGE ( FactWeeklySales[WeeklySales] ), FactWeeklySales[HolidayWeek] = 0 )
+RETURN DIVIDE ( Hol - Reg, Reg )</pre></details>
+      <details><summary>Date table with ISO weeks</summary><button class="copy" type="button">Copy</button><pre>DimDate =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2010, 1, 1 ), DATE ( 2012, 12, 31 ) ),
+    "Year", YEAR ( [Date] ),
+    "MonthNum", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "ISOWeek", WEEKNUM ( [Date], 21 ),
+    "ISOYear", YEAR ( [Date] - WEEKDAY ( [Date], 3 ) + 3 )
+)</pre></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Built by Charles Abidogun. Data comes from public sources named on each report; no employer or customer data is used. Figures are calculated from the cleaned data shown in each model.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const charts={};
+const fmtN=(v,d=1)=>{const a=Math.abs(v);if(a>=1e9)return (v/1e9).toFixed(d)+'B';if(a>=1e6)return (v/1e6).toFixed(d)+'M';if(a>=1e3)return (v/1e3).toFixed(d)+'K';return v.toFixed(0)};
+const pct=(v,d=1)=>v==null||!isFinite(v)?'–':(v*100).toFixed(d)+'%';
+const usd=(v,d=1)=>'$'+fmtN(v,d);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function theme(){return{fg:css('--fg'),muted:css('--muted'),line:css('--line'),axis:css('--axis'),tile:css('--tile'),accent:css('--accent'),
+  s:[css('--s1'),css('--s2'),css('--s3'),css('--s4'),css('--s5')],sN:css('--sN'),seq0:css('--seq0'),seq1:css('--seq1'),good:css('--good'),bad:css('--bad')}}
+function base(T){return{textStyle:{fontFamily:css('--f-body'),color:T.muted},animationDuration:300,
+  tooltip:{backgroundColor:T.tile,borderColor:T.line,textStyle:{color:T.fg,fontSize:12},confine:true},
+  grid:{left:8,right:12,top:16,bottom:8,containLabel:true}}}
+function axisCat(T,data,extra){return Object.assign({type:'category',data,axisLine:{lineStyle:{color:T.axis}},axisTick:{show:false},axisLabel:{color:T.muted,fontSize:11}},extra||{})}
+function axisVal(T,fmt,extra){return Object.assign({type:'value',splitLine:{lineStyle:{color:T.line}},axisLabel:{color:T.muted,fontSize:11,formatter:fmt}},extra||{})}
+function chart(id){const el=document.getElementById(id);if(!el)return null;let c=echarts.getInstanceByDom(el);if(!c)c=echarts.init(el,null,{renderer:'canvas'});charts[id]=c;return c}
+function seg(el,opts,cur,on){el.innerHTML=opts.map(o=>`<button type="button" aria-pressed="${String(o.v)===String(cur)}" data-v="${esc(o.v)}">${esc(o.l)}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset.v)}}
+function kpis(el,items){el.innerHTML=items.map(k=>`<div class="kpi"><div class="l">${esc(k.l)}</div><div class="v">${k.v}</div><div class="d">${k.d||'&nbsp;'}</div></div>`).join('')}
+function delta(v,unit,goodUp=true){if(v==null||!isFinite(v))return '';const up=v>=0;const cls=(up===goodUp)?'up':'down';const s=(up?'▲ ':'▼ ')+(unit==='pts'?(Math.abs(v*100).toFixed(1)+' pts'):(Math.abs(v*100).toFixed(1)+'%'));return `<span class="${cls}">${s}</span>`}
+function table(el,cols,rows,state){
+  const sk=state.sort,dir=state.dir;
+  rows=rows.slice().sort((a,b)=>{const x=a[sk],y=b[sk];return (typeof x==='string'?x.localeCompare(y):(x??-1e18)-(y??-1e18))*dir});
+  const maxes={};cols.forEach(c=>{if(c.bar)maxes[c.k]=Math.max(...rows.map(r=>Math.abs(r[c.k]||0)),1e-9)});
+  el.innerHTML=`<table><thead><tr>${cols.map(c=>`<th class="${c.num?'num':''}" data-k="${c.k}" aria-sort="${c.k===sk?(dir>0?'ascending':'descending'):'none'}">${esc(c.l)}${c.k===sk?(dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${cols.map(c=>{const v=c.f?c.f(r[c.k],r):esc(r[c.k]);if(c.bar){const w=Math.max(0,(r[c.k]||0)/maxes[c.k]*100);return `<td class="num bar"><span style="width:${w.toFixed(1)}%"></span><b>${v}</b></td>`}return `<td class="${c.num?'num':''}">${v}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+  el.querySelector('thead').onclick=e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;if(state.sort===k)state.dir*=-1;else{state.sort=k;state.dir=cols.find(c=>c.k===k).num?-1:1}state.render()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const pre=b.parentElement.querySelector('pre');const t=pre.textContent;
+  const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)};
+  try{navigator.clipboard.writeText(t).then(done,()=>{sel(pre)})}catch(err){sel(pre)}
+  function sel(p){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Ctrl+C'}});
+
+/* ================= WASTE ================= */
+const W={boro:'All',year:'All',data:null,tbl:{sort:'dr',dir:-1}};
+function wAgg(rows){let r=0,p=0,m=0,o=0;for(const x of rows){r+=x[2];p+=x[3];m+=x[4];o+=x[5]}const t=r+p+m+o;return{r,p,m,o,t,dr:t?(p+m+o)/t:null}}
+function wRender(){
+  const D=W.data,T=theme(),dim={};D.d.forEach(d=>dim[d[0]]={b:d[1],cd:d[2],n:d[3]});
+  const boros=['All','Bronx','Brooklyn','Manhattan','Queens','Staten Island'];
+  const yrs=[{v:'All',l:'All'},{v:'2019',l:'2019 (Nov–Dec)'},{v:'2020',l:'2020'},{v:'2021',l:'2021'},{v:'2022',l:'2022'},{v:'2023',l:'2023'},{v:'2024',l:'2024 (Jan–Sep)'}];
+  seg($('#w-boro'),boros.map(b=>({v:b,l:b})),W.boro,v=>{W.boro=v;wRender()});
+  seg($('#w-year'),yrs,W.year,v=>{W.year=v;wRender()});
+  const inB=x=>W.boro==='All'||dim[x[1]].b===W.boro, inY=x=>W.year==='All'||x[0].startsWith(W.year);
+  const rows=D.f.filter(x=>inB(x)&&inY(x)); const a=wAgg(rows);
+  let dT='',dD='';
+  if(W.year!=='All'&&+W.year>2020){const months=new Set(rows.map(x=>x[0].slice(5)));const py=String(+W.year-1);const prev=wAgg(D.f.filter(x=>inB(x)&&x[0].startsWith(py)&&months.has(x[0].slice(5))));
+    dT=delta(a.t/prev.t-1,'%',false)+' vs same months '+py; dD=delta(a.dr-prev.dr,'pts',true)+' vs same months '+py}
+  else if(W.year==='All'){dT=(new Set(rows.map(x=>x[0]))).size+' months'; dD='Share of tons kept out of landfill'}
+  kpis($('#w-kpis'),[{l:'Total tons collected',v:fmtN(a.t,2),d:dT},{l:'Refuse tons',v:fmtN(a.r,2),d:pct(a.r/a.t)+' of total'},{l:'Recycling tons (paper + MGP)',v:fmtN(a.p+a.m,1),d:pct((a.p+a.m)/a.t)+' of total'},{l:'Organics tons',v:fmtN(a.o,1),d:pct(a.o/a.t)+' of total'},{l:'Diversion rate',v:pct(a.dr),d:dD}]);
+  // monthly
+  const byM={};rows.forEach(x=>{(byM[x[0]]=byM[x[0]]||[]).push(x)});const ms=Object.keys(byM).sort();const mA=ms.map(k=>wAgg(byM[k]));
+  const lab=ms.map(k=>MON[+k.slice(5)-1]+' '+k.slice(2,4));
+  const streams=[['Refuse','r',T.sN],['Paper','p',T.s[0]],['MGP','m',T.s[1]],['Organics','o',T.s[2]]];
+  let c=chart('w-c1');c.setOption(Object.assign(base(T),{legend:{top:0,left:0,textStyle:{color:T.muted,fontSize:12},itemWidth:10,itemHeight:10},grid:{left:8,right:12,top:30,bottom:8,containLabel:true},
+    tooltip:Object.assign(base(T).tooltip,{trigger:'axis',valueFormatter:v=>fmtN(v,1)+' tons'}),
+    xAxis:axisCat(T,lab),yAxis:axisVal(T,v=>fmtN(v,0)),
+    series:streams.map(([n,k,col])=>({name:n,type:'bar',stack:'t',barMaxWidth:28,data:mA.map(z=>+z[k].toFixed(1)),itemStyle:{color:col,borderColor:T.tile,borderWidth:1}}))}),true);
+  c=chart('w-c2');c.setOption(Object.assign(base(T),{tooltip:Object.assign(base(T).tooltip,{trigger:'axis',valueFormatter:v=>v.toFixed(1)+'%'}),
+    xAxis:axisCat(T,lab,{boundaryGap:false}),yAxis:axisVal(T,v=>v+'%',{scale:true}),
+    series:[{name:'Diversion rate',type:'line',data:mA.map(z=>+(z.dr*100).toFixed(2)),showSymbol:false,lineStyle:{width:2,color:T.s[0]},itemStyle:{color:T.s[0]},areaStyle:{color:T.s[0],opacity:.08},
+      markPoint:{symbol:'circle',symbolSize:8,label:{show:false},data:[{coord:[lab.length-1,+(mA[mA.length-1].dr*100).toFixed(2)]}],itemStyle:{color:T.s[0],borderColor:T.tile,borderWidth:2}}}]}),true);
+  // borough bars (year filter only)
+  const bAll=boros.slice(1).map(b=>({b,...wAgg(D.f.filter(x=>dim[x[1]].b===b&&inY(x)))})).sort((x,y)=>x.dr-y.dr);
+  c=chart('w-c3');c.setOption(Object.assign(base(T),{grid:{left:8,right:44,top:8,bottom:8,containLabel:true},tooltip:Object.assign(base(T).tooltip,{trigger:'item',formatter:p=>`${esc(p.name)}<br>Diversion rate <b>${p.value.toFixed(1)}%</b>`}),
+    xAxis:axisVal(T,v=>v+'%',{splitNumber:3}),yAxis:axisCat(T,bAll.map(z=>z.b)),
+    series:[{type:'bar',barMaxWidth:22,data:bAll.map(z=>({value:+(z.dr*100).toFixed(2),itemStyle:{color:(W.boro==='All'||W.boro===z.b)?T.s[0]:T.line,borderRadius:[0,4,4,0]}})),label:{show:true,position:'right',color:T.fg,fontSize:11,formatter:p=>p.value.toFixed(1)+'%'}}]}),true);
+  c.off('click');c.on('click',p=>{W.boro=W.boro===p.name?'All':p.name;wRender()});
+  // organics by year
+  const yA={};D.f.filter(inB).forEach(x=>{const y=x[0].slice(0,4);yA[y]=(yA[y]||0)+x[5]});const ys=Object.keys(yA).sort();
+  const ylab=ys.map(y=>y==='2019'?'2019*':y==='2024'?'2024*':y);
+  c=chart('w-c4');c.setOption(Object.assign(base(T),{tooltip:Object.assign(base(T).tooltip,{trigger:'axis',valueFormatter:v=>fmtN(v,1)+' tons'}),
+    xAxis:axisCat(T,ylab),yAxis:axisVal(T,v=>fmtN(v,0)),
+    series:[{type:'bar',name:'Organics',barMaxWidth:40,data:ys.map(y=>({value:+yA[y].toFixed(1),itemStyle:{color:(W.year==='All'||W.year===y)?T.s[2]:T.line,borderRadius:[4,4,0,0]}})),label:{show:true,position:'top',color:T.fg,fontSize:11,formatter:p=>fmtN(p.value,1)}}],
+    graphic:[{type:'text',right:4,bottom:0,style:{text:'* partial year',fill:T.muted,fontSize:10}}]}),true);
+  // table
+  const byD={};rows.forEach(x=>{(byD[x[1]]=byD[x[1]]||[]).push(x)});
+  const tr=Object.keys(byD).map(k=>{const z=wAgg(byD[k]);return{k,b:dim[k].b,cd:dim[k].cd,n:dim[k].n,t:z.t,rec:z.p+z.m,o:z.o,dr:z.dr}});
+  W.tbl.render=wRender;
+  table($('#w-tbl'),[{k:'b',l:'Borough'},{k:'cd',l:'District'},{k:'n',l:'Area (PUMA name)'},{k:'t',l:'Total tons',num:1,bar:1,f:v=>fmtN(v,1)},{k:'rec',l:'Recycling tons',num:1,f:v=>fmtN(v,1)},{k:'o',l:'Organics tons',num:1,f:v=>fmtN(v,1)},{k:'dr',l:'Diversion rate',num:1,f:v=>{const p=v*100;const cls=p>=19?'ok':(p<15?'bad':'warn');return `<span class="pill ${cls}">${p.toFixed(1)}%</span>`}}],tr,W.tbl);
+}
+$('#w-reset').onclick=()=>{W.boro='All';W.year='All';wRender()};
+
+/* ================= LOGISTICS ================= */
+const L={mode:'All',pg:'All',year:'All',data:null,tbl:{sort:'n',dir:-1}};
+function lAgg(rows){let n=rows.length,ot=0,ln=0,ld=0,v=0,pf=0,pv=0,wf=0,ww=0;for(const x of rows){if(x[4]<=0)ot++;else{ln++;ld+=x[4]}v+=x[5];if(x[6]!=null&&x[5]>0){pf+=x[6];pv+=x[5]}if(x[6]!=null&&x[7]>0){wf+=x[6];ww+=x[7]}}
+  return{n,ot:n?ot/n:null,late:ln?ld/ln:null,v,fp:pv?pf/pv:null,fk:ww?wf/ww:null}}
+function lRender(){
+  const D=L.data,T=theme();
+  const modeOrder=['Air','Truck','Air Charter','Ocean','Not recorded'];const mCol={'Air':T.s[0],'Truck':T.s[1],'Air Charter':T.s[2],'Ocean':T.s[3],'Not recorded':T.sN};
+  seg($('#l-mode'),['All',...modeOrder].map(m=>({v:m,l:m})),L.mode,v=>{L.mode=v;lRender()});
+  const pgNames={ARV:'Antiretroviral (ARV)',HRDT:'HIV test kits (HRDT)',ACT:'Malaria treatment (ACT)',ANTM:'Antimalarial (ANTM)',MRDT:'Malaria test kits (MRDT)'};
+  const pgSel=$('#l-pg');if(!pgSel.options.length){pgSel.innerHTML='<option value="All">All</option>'+D.pg.map(p=>`<option value="${p}">${esc(pgNames[p]||p)}</option>`).join('');pgSel.onchange=()=>{L.pg=pgSel.value;lRender()}}
+  pgSel.value=L.pg;
+  const ys=[...new Set(D.f.map(x=>x[0].slice(0,4)))].sort();
+  const ySel=$('#l-year');if(!ySel.options.length){ySel.innerHTML='<option value="All">All years</option>'+ys.map(y=>`<option>${y}</option>`).join('');ySel.onchange=()=>{L.year=ySel.value;lRender()}}
+  ySel.value=L.year;
+  const mi=L.mode==='All'?-1:D.modes.indexOf(L.mode),pi=L.pg==='All'?-1:D.pg.indexOf(L.pg);
+  const inM=x=>mi<0||x[2]===mi,inP=x=>pi<0||x[3]===pi,inY=x=>L.year==='All'||x[0].startsWith(L.year);
+  const rows=D.f.filter(x=>inM(x)&&inP(x)&&inY(x));const a=lAgg(rows);
+  let dOt='Target 85% in this report';
+  if(L.year!=='All'){const prev=lAgg(D.f.filter(x=>inM(x)&&inP(x)&&x[0].startsWith(String(+L.year-1))));if(prev.n)dOt=delta(a.ot-prev.ot,'pts',true)+' vs '+(+L.year-1)}
+  kpis($('#l-kpis'),[{l:'Shipments',v:a.n.toLocaleString('en-US'),d:''},{l:'Goods value',v:usd(a.v,2),d:''},{l:'On-time delivery',v:pct(a.ot),d:dOt},{l:'Avg days late (late only)',v:a.late==null?'–':a.late.toFixed(1),d:'Days past schedule'},{l:'Freight % of value',v:pct(a.fp,2),d:'Priced shipments only'},{l:'Freight cost per kg',v:a.fk==null?'–':'$'+a.fk.toFixed(2),d:'Priced shipments only'}]);
+  // chart 1: by year (or by month for one year), stacked by mode
+  const byMonth=L.year!=='All';const keyOf=x=>byMonth?x[0]:x[0].slice(0,4);
+  const keys=byMonth?Array.from({length:12},(_,i)=>L.year+'-'+String(i+1).padStart(2,'0')):ys;
+  const lab=byMonth?MON:ys;
+  $('#l-c1t').textContent=byMonth?`Shipments by month and mode, ${L.year}`:'Shipments by year and mode';
+  $('#l-c2t').textContent=byMonth?`On-time delivery rate by month, ${L.year}`:'On-time delivery rate by year';
+  const rowsNoMode=D.f.filter(x=>inP(x)&&inY(x)&&inM(x));
+  const modesShown=modeOrder.filter(m=>mi<0||m===L.mode);
+  $('#l-leg').innerHTML=modesShown.map(m=>`<span><i style="background:${mCol[m]}"></i>${esc(m)}</span>`).join('');
+  let c=chart('l-c1');c.setOption(Object.assign(base(T),{tooltip:Object.assign(base(T).tooltip,{trigger:'axis',valueFormatter:v=>v.toLocaleString('en-US')+' shipments'}),
+    xAxis:axisCat(T,lab),yAxis:axisVal(T,v=>fmtN(v,0)),
+    series:modesShown.map(m=>{const idx=D.modes.indexOf(m);const cnt={};rowsNoMode.forEach(x=>{if(x[2]===idx){const k=keyOf(x);cnt[k]=(cnt[k]||0)+1}});
+      return{name:m,type:'bar',stack:'s',barMaxWidth:30,data:keys.map(k=>cnt[k]||0),itemStyle:{color:mCol[m],borderColor:T.tile,borderWidth:1}}})}),true);
+  const grp={};rows.forEach(x=>{const k=keyOf(x);(grp[k]=grp[k]||[]).push(x)});
+  const ot=keys.map(k=>grp[k]?+(lAgg(grp[k]).ot*100).toFixed(1):null);
+  c=chart('l-c2');c.setOption(Object.assign(base(T),{tooltip:Object.assign(base(T).tooltip,{trigger:'axis',valueFormatter:v=>v==null?'–':v.toFixed(1)+'%'}),
+    xAxis:axisCat(T,lab,{boundaryGap:false}),yAxis:axisVal(T,v=>v+'%',{min:v=>Math.max(0,Math.floor(v.min/10)*10),max:100}),
+    series:[{name:'On-time %',type:'line',data:ot,connectNulls:true,symbolSize:6,lineStyle:{width:2,color:T.s[0]},itemStyle:{color:T.s[0]},
+      markLine:{silent:true,symbol:'none',label:{formatter:'Target 85%',color:T.muted,fontSize:10,position:'insideEndTop'},lineStyle:{color:T.muted,type:'dashed',width:1},data:[{yAxis:85}]}}]}),true);
+  // chart 3: freight per kg by mode (mode filter ignored so you can compare; highlight)
+  const fk=modeOrder.map(m=>{const idx=D.modes.indexOf(m);return{m,...lAgg(D.f.filter(x=>x[2]===idx&&inP(x)&&inY(x)))}}).filter(z=>z.fk!=null);
+  c=chart('l-c3');c.setOption(Object.assign(base(T),{grid:{left:8,right:48,top:8,bottom:8,containLabel:true},tooltip:Object.assign(base(T).tooltip,{trigger:'item',formatter:p=>{const z=fk[p.dataIndex];return `${esc(z.m)}<br>Freight per kg <b>$${z.fk.toFixed(2)}</b><br>Freight % of value ${pct(z.fp,2)}<br>On time ${pct(z.ot)}`}}),
+    xAxis:axisVal(T,v=>'$'+v),yAxis:axisCat(T,fk.map(z=>z.m),{inverse:true}),
+    series:[{type:'bar',barMaxWidth:22,data:fk.map(z=>({value:+z.fk.toFixed(2),itemStyle:{color:(mi<0||L.mode===z.m)?mCol[z.m]:T.line,borderRadius:[0,4,4,0]}})),label:{show:true,position:'right',color:T.fg,fontSize:11,formatter:p=>'$'+p.value.toFixed(2)}}]}),true);
+  c.off('click');c.on('click',p=>{L.mode=L.mode===p.name?'All':p.name;lRender()});
+  // chart 4: timing buckets
+  const B=[['Early 8+ d',d=>d<-7],['Early 1–7 d',d=>d<0&&d>=-7],['On schedule',d=>d===0],['Late 1–7 d',d=>d>0&&d<=7],['Late 8–30 d',d=>d>7&&d<=30],['Late 31–90 d',d=>d>30&&d<=90],['Late 90+ d',d=>d>90]];
+  const bc=B.map(([n,f])=>rows.filter(x=>f(x[4])).length);
+  c=chart('l-c4');c.setOption(Object.assign(base(T),{tooltip:Object.assign(base(T).tooltip,{trigger:'axis',formatter:ps=>{const p=ps[0];return `${esc(p.name)}<br><b>${p.value.toLocaleString('en-US')}</b> shipments (${pct(p.value/(rows.length||1))})`}}),
+    xAxis:axisCat(T,B.map(b=>b[0]),{axisLabel:{color:T.muted,fontSize:10,interval:0,rotate:window.innerWidth<600?35:0}}),yAxis:axisVal(T,v=>fmtN(v,0)),
+    series:[{type:'bar',barMaxWidth:40,data:bc.map((v,i)=>({value:v,itemStyle:{color:i<3?T.s[0]:T.s[1],borderRadius:[4,4,0,0]}})),label:{show:true,position:'top',color:T.fg,fontSize:10,formatter:p=>pct(p.value/(rows.length||1),0)}}]}),true);
+  // table
+  const byC={};rows.forEach(x=>{(byC[x[1]]=byC[x[1]]||[]).push(x)});
+  const tr=Object.keys(byC).map(k=>{const z=lAgg(byC[k]);return{c:D.ctry[k],n:z.n,v:z.v,ot:z.ot,late:z.late,fp:z.fp}});
+  L.tbl.render=lRender;
+  table($('#l-tbl'),[{k:'c',l:'Country'},{k:'n',l:'Shipments',num:1,bar:1,f:v=>v.toLocaleString('en-US')},{k:'v',l:'Goods value',num:1,f:v=>usd(v,1)},{k:'ot',l:'On time',num:1,f:v=>{const cls=v>=.85?'ok':(v<.75?'bad':'warn');return `<span class="pill ${cls}">${pct(v)}</span>`}},{k:'late',l:'Avg days late',num:1,f:v=>v==null?'–':v.toFixed(1)},{k:'fp',l:'Freight % of value',num:1,f:v=>pct(v,1)}],tr,L.tbl);
+}
+$('#l-reset').onclick=()=>{L.mode='All';L.pg='All';L.year='All';lRender()};
+
+/* ================= SALES ================= */
+const S={year:'All',hol:'All',store:'All',data:null,tbl:{sort:'t',dir:-1}};
+function isoWeek(ds){const d=new Date(ds+'T00:00:00Z');const day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day+3);const y=d.getUTCFullYear();const f=new Date(Date.UTC(y,0,4));return [y,1+Math.round(((d-f)/864e5-3+((f.getUTCDay()+6)%7))/7)]}
+function lfl(rows,year){// rows: already filtered by store/holiday; compare same ISO weeks of year vs year-1
+  const cy={},py={};rows.forEach(x=>{const [iy,w]=x.iw;if(iy===year)cy[w]=(cy[w]||0)+x[2];else if(iy===year-1)py[w]=(py[w]||0)+x[2]});
+  let a=0,b=0;for(const w in cy)if(w in py){a+=cy[w];b+=py[w]}return b?a/b-1:null}
+function sRender(){
+  const D=S.data,T=theme();
+  seg($('#s-year'),['All','2010','2011','2012'].map(y=>({v:y,l:y==='2010'?'2010 (from Feb)':y==='2012'?'2012 (to Oct)':y})),S.year,v=>{S.year=v;sRender()});
+  seg($('#s-hol'),[{v:'All',l:'All weeks'},{v:'1',l:'Holiday weeks'},{v:'0',l:'Other weeks'}],S.hol,v=>{S.hol=v;sRender()});
+  const st=$('#s-store');if(!st.options.length){st.innerHTML='<option value="All">All 45 stores</option>'+Array.from({length:45},(_,i)=>`<option value="${i+1}">Store ${i+1}</option>`).join('');st.onchange=()=>{S.store=st.value;sRender()}}
+  st.value=S.store;
+  const inS=x=>S.store==='All'||x[1]===+S.store,inY=x=>S.year==='All'||x[0].startsWith(S.year),inH=x=>S.hol==='All'||x[3]===+S.hol;
+  const rows=D.f.filter(x=>inS(x)&&inY(x)&&inH(x));
+  const tot=rows.reduce((s,x)=>s+x[2],0);
+  const sh=D.f.filter(x=>inS(x)&&inY(x));const hA=sh.filter(x=>x[3]===1),rA=sh.filter(x=>x[3]===0);
+  const avg=a=>a.reduce((s,x)=>s+x[2],0)/(a.length||1);const lift=hA.length?avg(hA)/avg(rA)-1:null;
+  let g=null,gl='Pick 2011 or 2012 to compare';
+  if(S.year==='2011'||S.year==='2012'){g=lfl(D.f.filter(x=>inS(x)&&inH(x)),+S.year);gl='Same weeks vs '+(+S.year-1)}
+  else if(S.year==='All'){g=lfl(D.f.filter(x=>inS(x)&&inH(x)),2012);gl='2012 vs same weeks of 2011'}
+  const wk={};rows.forEach(x=>{wk[x[0]]=(wk[x[0]]||0)+x[2]});const wks=Object.keys(wk).sort();
+  let pk=wks[0];wks.forEach(k=>{if(wk[k]>wk[pk])pk=k});
+  kpis($('#s-kpis'),[{l:'Total sales',v:usd(tot,2),d:wks.length+' weeks'},{l:'Avg weekly sales per store',v:usd(tot/(rows.length||1),2),d:''},{l:'Like-for-like growth',v:g==null?'–':((g>=0?'+':'')+(g*100).toFixed(1)+'%'),d:gl},{l:'Holiday-week lift',v:lift==null?'–':((lift>=0?'+':'')+(lift*100).toFixed(1)+'%'),d:'Avg holiday week vs other weeks'},{l:'Peak week',v:pk?usd(wk[pk],1):'–',d:pk?'Week ending '+pk:''}]);
+  // weekly line
+  const holSet=new Set(D.f.filter(x=>x[3]===1).map(x=>x[0]));
+  let c=chart('s-c1');c.setOption(Object.assign(base(T),{tooltip:Object.assign(base(T).tooltip,{trigger:'axis',formatter:ps=>{const p=ps[0];return `Week ending ${esc(p.name)}${holSet.has(p.name)?' (holiday)':''}<br><b>${usd(wk[p.name],2)}</b>`}}),
+    xAxis:axisCat(T,wks,{boundaryGap:false,axisLabel:{color:T.muted,fontSize:11,formatter:v=>MON[+v.slice(5,7)-1]+' '+v.slice(2,4)}}),yAxis:axisVal(T,v=>usd(v,0)),
+    series:[{name:'Weekly sales',type:'line',data:wks.map(k=>Math.round(wk[k])),showSymbol:false,lineStyle:{width:2,color:T.s[0]},itemStyle:{color:T.s[0]},areaStyle:{color:T.s[0],opacity:.08}},
+      {name:'Holiday week',type:'scatter',symbolSize:8,data:wks.map((k,i)=>holSet.has(k)?[i,Math.round(wk[k])]:null).filter(Boolean),itemStyle:{color:T.s[1],borderColor:T.tile,borderWidth:2},tooltip:{show:false}}]}),true);
+  // top 10 stores (store filter not applied to ranking; highlight)
+  const sAll={};D.f.filter(x=>inY(x)&&inH(x)).forEach(x=>{sAll[x[1]]=(sAll[x[1]]||0)+x[2]});
+  const top=Object.entries(sAll).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  c=chart('s-c2');c.setOption(Object.assign(base(T),{grid:{left:8,right:52,top:8,bottom:8,containLabel:true},tooltip:Object.assign(base(T).tooltip,{trigger:'item',formatter:p=>`${esc(p.name)}<br><b>${usd(p.value,2)}</b>`}),
+    xAxis:axisVal(T,v=>usd(v,0),{splitNumber:3}),yAxis:axisCat(T,top.map(t=>'Store '+t[0]),{inverse:true}),
+    series:[{type:'bar',barMaxWidth:18,data:top.map(t=>({value:Math.round(t[1]),itemStyle:{color:(S.store==='All'||S.store===t[0])?T.s[0]:T.line,borderRadius:[0,4,4,0]}})),label:{show:true,position:'right',color:T.fg,fontSize:11,formatter:p=>usd(p.value,0)}}]}),true);
+  c.off('click');c.on('click',p=>{const id=p.name.replace('Store ','');S.store=S.store===id?'All':id;sRender()});
+  // heatmap month x year
+  const hm={};D.f.filter(x=>inS(x)&&inH(x)).forEach(x=>{const k=x[0].slice(0,7);hm[k]=(hm[k]||0)+x[2]});
+  const Y=['2010','2011','2012'];const hd=[];let hmax=0,hmin=Infinity;Y.forEach((y,yi)=>MON.forEach((m,mi)=>{const v=hm[y+'-'+String(mi+1).padStart(2,'0')];if(v!=null){hd.push([mi,yi,Math.round(v)]);hmax=Math.max(hmax,v);hmin=Math.min(hmin,v)}}));
+  c=chart('s-c3');c.setOption(Object.assign(base(T),{grid:{left:8,right:12,top:8,bottom:40,containLabel:true},tooltip:Object.assign(base(T).tooltip,{trigger:'item',formatter:p=>`${MON[p.value[0]]} ${Y[p.value[1]]}<br><b>${usd(p.value[2],1)}</b>`}),
+    xAxis:axisCat(T,MON,{splitArea:{show:false}}),yAxis:axisCat(T,Y),
+    visualMap:{min:hmin,max:hmax,calculable:false,orient:'horizontal',left:'center',bottom:0,itemHeight:120,itemWidth:10,text:['Higher','Lower'],textStyle:{color:T.muted,fontSize:11},inRange:{color:[T.seq0,T.seq1]},formatter:v=>usd(v,0)},
+    series:[{type:'heatmap',data:hd,itemStyle:{borderColor:T.tile,borderWidth:2,borderRadius:3},emphasis:{itemStyle:{borderColor:T.fg,borderWidth:1}}}]}),true);
+  // scatter store avg vs unemployment
+  const ss={};D.f.filter(x=>inY(x)&&inH(x)).forEach(x=>{const z=ss[x[1]]=ss[x[1]]||{s:0,n:0,u:0};z.s+=x[2];z.n++;z.u+=x[6]});
+  const sd=Object.entries(ss).map(([k,z])=>({name:'Store '+k,value:[+(z.u/z.n).toFixed(2),Math.round(z.s/z.n)],itemStyle:{color:(S.store==='All'||S.store===k)?T.s[0]:T.line,opacity:.85}}));
+  c=chart('s-c4');c.setOption(Object.assign(base(T),{grid:{left:8,right:16,top:16,bottom:24,containLabel:true},tooltip:Object.assign(base(T).tooltip,{trigger:'item',formatter:p=>`${esc(p.name)}<br>Avg weekly sales <b>${usd(p.value[1],2)}</b><br>Avg unemployment ${p.value[0]}%`}),
+    xAxis:axisVal(T,v=>v+'%',{scale:true,name:'Unemployment rate',nameLocation:'middle',nameGap:24,nameTextStyle:{color:T.muted,fontSize:11}}),yAxis:axisVal(T,v=>usd(v,1),{scale:true}),
+    series:[{type:'scatter',symbolSize:9,data:sd,itemStyle:{borderColor:T.tile,borderWidth:1.5}}]}),true);
+  c.off('click');c.on('click',p=>{const id=p.name.replace('Store ','');S.store=S.store===id?'All':id;sRender()});
+  // store table
+  const yTot=Object.values(sAll).reduce((a,b)=>a+b,0);
+  const gY=(S.year==='2012')?2012:2011;
+  const tr=Object.keys(sAll).map(k=>({s:+k,t:sAll[k],sh:sAll[k]/yTot,g:lfl(D.f.filter(x=>x[1]===+k&&inH(x)),gY)}));
+  S.tbl.render=sRender;
+  table($('#s-tbl'),[{k:'s',l:'Store',num:1,f:v=>'Store '+v},{k:'t',l:'Sales',num:1,bar:1,f:v=>usd(v,2)},{k:'sh',l:'Share of total',num:1,f:v=>pct(v,2)},{k:'g',l:`LFL growth ${gY} vs ${gY-1}`,num:1,f:v=>v==null?'–':`<span class="pill ${v>=0?'ok':(v<-.05?'bad':'warn')}">${v>=0?'+':''}${(v*100).toFixed(1)}%</span>`}],tr,S.tbl);
+}
+$('#s-reset').onclick=()=>{S.year='All';S.hol='All';S.store='All';sRender()};
+
+/* ================= ROUTER ================= */
+const loaders={waste:['waste.json',W,wRender,d=>d],logistics:['logistics.json',L,lRender,d=>d],sales:['sales.json',S,sRender,d=>{d.f.forEach(x=>x.iw=isoWeek(x[0]));return d}]};
+let current='overview';
+async function show(v){
+  if(!['overview','waste','logistics','sales'].includes(v))v='overview';current=v;
+  document.querySelectorAll('section.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)||a.dataset.v===v&&a.setAttribute('aria-current','page'));
+  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const l=loaders[v];if(!l)return;
+  if(!window.echarts){document.getElementById('v-'+v).querySelector('.kpis').innerHTML='<div class="note">The chart library did not load. Refresh the page to try again.</div>';return}
+  if(!l[1].data){try{const r=await fetch(l[0]);l[1].data=l[3](await r.json())}catch(e){document.getElementById('v-'+v).querySelector('.kpis').innerHTML='<div class="note">The data for this report did not load. Refresh the page to try again.</div>';return}}
+  l[2]();Object.values(charts).forEach(c=>c.resize());
+}
+window.addEventListener('hashchange',()=>{show(location.hash.slice(1));window.scrollTo({top:0})});
+window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
+const rerender=()=>{const l=loaders[current];if(l&&l[1].data)l[2]()};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rerender)}catch(e){}
+new MutationObserver(rerender).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+show(location.hash.slice(1)||'overview');
+})();
+</script>
+
+</body>
+</html>
