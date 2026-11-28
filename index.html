@@ -61,6 +61,7 @@ nav.tabs a:hover{color:var(--fg)}
 
 main{padding-block:28px 64px}
 section.view{display:grid;gap:24px}
+section.view[hidden]{display:none}
 .note{font-size:13px;color:var(--muted);background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
 
 /* Overview */
@@ -235,7 +236,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
       <div class="vis c4"><h3>Diversion rate by borough</h3><div class="sub">Click a bar to filter the page</div><div class="chart" id="w-c3"></div></div>
       <div class="vis c6"><h3>Diversion rate by month</h3><div class="sub">Diverted tons ÷ total tons</div><div class="chart" id="w-c2"></div></div>
       <div class="vis c6"><h3>Organics tons by year</h3><div class="sub">Residential, school, leaf and Christmas tree collection</div><div class="chart" id="w-c4"></div></div>
-      <div class="vis c12"><h3>Community districts</h3><div class="sub">Sorted by diversion rate. Click a column header to sort. Area names are Census PUMA names, so two districts can share one.</div><div class="tbl" id="w-tbl"></div></div>
+      <div class="vis c12"><h3>Community districts</h3><div class="sub">Sorted by diversion rate. Click a column header to sort. Area names are Census PUMA names, so two districts can share one. Districts under 1,000 tons are left out.</div><div class="tbl" id="w-tbl"></div></div>
     </div>
   </div>
 
@@ -660,7 +661,7 @@ function wRender(){
     graphic:[{type:'text',right:4,bottom:0,style:{text:'* partial year',fill:T.muted,fontSize:10}}]}),true);
   // table
   const byD={};rows.forEach(x=>{(byD[x[1]]=byD[x[1]]||[]).push(x)});
-  const tr=Object.keys(byD).map(k=>{const z=wAgg(byD[k]);return{k,b:dim[k].b,cd:dim[k].cd,n:dim[k].n,t:z.t,rec:z.p+z.m,o:z.o,dr:z.dr}});
+  const tr=Object.keys(byD).map(k=>{const z=wAgg(byD[k]);return{k,b:dim[k].b,cd:dim[k].cd,n:dim[k].n,t:z.t,rec:z.p+z.m,o:z.o,dr:z.dr}}).filter(r=>r.t>=1000);
   W.tbl.render=wRender;
   table($('#w-tbl'),[{k:'b',l:'Borough'},{k:'cd',l:'District'},{k:'n',l:'Area (PUMA name)'},{k:'t',l:'Total tons',num:1,bar:1,f:v=>fmtN(v,1)},{k:'rec',l:'Recycling tons',num:1,f:v=>fmtN(v,1)},{k:'o',l:'Organics tons',num:1,f:v=>fmtN(v,1)},{k:'dr',l:'Diversion rate',num:1,f:v=>{const p=v*100;const cls=p>=19?'ok':(p<15?'bad':'warn');return `<span class="pill ${cls}">${p.toFixed(1)}%</span>`}}],tr,W.tbl);
 }
