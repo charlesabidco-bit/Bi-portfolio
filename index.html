@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Power BI portfolio by Charles Abidogun: three interactive reports built on public data.">
+<meta name="description" content="Analytics portfolio by Charles Abidogun: three interactive Power BI reports plus SQL, Python and business analysis projects.">
 <title>Charles Abidogun BI Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -79,6 +79,8 @@ section.view[hidden]{display:none}
 .skill{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:18px}
 .skill h3{font-size:15px;margin-bottom:6px}
 .skill p{margin:0;font-size:14px;color:var(--muted)}
+.more-h{font-size:22px;margin-top:8px}
+.more-sub{margin:-14px 0 0;color:var(--muted);font-size:14px}
 
 /* Report canvas */
 .report{background:var(--canvas);border-radius:12px;padding:14px;display:grid;gap:12px}
@@ -156,9 +158,9 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <header class="top">
   <div class="wrap who">
     <div>
-      <div class="eyebrow">Power BI portfolio</div>
+      <div class="eyebrow">Analytics portfolio</div>
       <h1>Charles Abidogun</h1>
-      <p>Business intelligence analyst and software support engineer in waste and recycling software. These three projects take real public data from raw file to star-schema model, DAX measures and an interactive report.</p>
+      <p>Business intelligence analyst and software support engineer in waste and recycling software. Three Power BI reports take real public data from raw file to star-schema model, DAX measures and an interactive report. Three more projects on GitHub show SQL, Python and business analysis work.</p>
     </div>
     <div class="badges">
       <span class="badge"><i></i>Microsoft Certified: Power BI Data Analyst (PL-300)</span>
@@ -215,7 +217,37 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <div class="skill"><h3>Report design</h3><p>KPI cards, slicers and cross-filtering visuals that answer stated business questions, ending in a short list of findings.</p></div>
   </div>
 
-  <p class="note">How these are built: each project was designed as a Power BI report (data model, Power Query and DAX shown under the report). The interactive reports on this page are web versions of those builds, so anyone can open them without a Power BI license. Every figure is calculated live in your browser from the cleaned public data, with the same logic as the DAX measures listed.</p>
+  <p class="note">How the Power BI reports are built: each project was designed as a Power BI report (data model, Power Query and DAX shown under the report). The interactive reports on this page are web versions of those builds, so anyone can open them without a Power BI license. Every figure is calculated live in your browser from the cleaned public data, with the same logic as the DAX measures listed.</p>
+
+  <h2 class="more-h">More projects on GitHub</h2>
+  <p class="more-sub">SQL, Python and business analysis work, each with its code or documents and a write-up of the findings.</p>
+  <div class="projects">
+    <a class="pcard" href="https://github.com/charlesabidco-bit/sql-data-analysis" target="_blank" rel="noopener">
+      <div class="eyebrow">Project 4 · SQL</div>
+      <h3>E-commerce growth, retention and delivery</h3>
+      <div class="big">3.0%<small>of 93,358 customers ever placed a second order</small></div>
+      <p>19 SQL queries on 99,441 real orders from a Brazilian marketplace: revenue trends, cohort retention, RFM segments, and how late delivery drives 1-star reviews.</p>
+      <div class="tags"><span class="tag">CTEs</span><span class="tag">Window functions</span><span class="tag">Cohort analysis</span><span class="tag">DuckDB</span></div>
+      <span class="go">View on GitHub →</span>
+    </a>
+    <a class="pcard" href="https://github.com/charlesabidco-bit/python-data-cleaning" target="_blank" rel="noopener">
+      <div class="eyebrow">Project 5 · Python</div>
+      <h3>NYC property sales data cleaning</h3>
+      <div class="big">33%<small>of recorded 2023 sales were $0 transfers, flagged before analysis</small></div>
+      <p>A Jupyter notebook that takes five raw city workbooks (76,416 rows) to a validated star schema for Power BI, with 10 automated checks.</p>
+      <div class="tags"><span class="tag">pandas</span><span class="tag">Data validation</span><span class="tag">Star schema</span><span class="tag">Jupyter</span></div>
+      <span class="go">View on GitHub →</span>
+    </a>
+    <a class="pcard" href="https://github.com/charlesabidco-bit/ba-case-study" target="_blank" rel="noopener">
+      <div class="eyebrow">Project 6 · Business analysis</div>
+      <h3>Field operations software rollout</h3>
+      <div class="big">8<small>BA deliverables, from business case to go-live, for a fictional waste hauler</small></div>
+      <p>Stakeholder analysis, current and future state process maps, a BRD, user stories with acceptance criteria, data migration mapping, traceability matrix and UAT plan.</p>
+      <div class="tags"><span class="tag">BABOK</span><span class="tag">Requirements</span><span class="tag">Process mapping</span><span class="tag">UAT</span></div>
+      <span class="go">View on GitHub →</span>
+    </a>
+  </div>
+
 </section>
 
 <!-- ============ WASTE ============ -->
